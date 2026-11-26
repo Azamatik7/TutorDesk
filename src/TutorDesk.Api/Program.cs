@@ -12,8 +12,11 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(localhost:5199, TutorDesk);
+    });
 }
-
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
