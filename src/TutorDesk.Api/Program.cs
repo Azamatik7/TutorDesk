@@ -14,9 +14,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint(localhost:5199, TutorDesk);
+        options.SwaggerEndpoint("/openapi/v1.json", "TutorDesk");
     });
 }
+
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
