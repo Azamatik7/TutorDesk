@@ -1,10 +1,16 @@
+using System.Text.Json.Serialization;
 using TutorDesk.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// OpenAPI reads these options (not the controller ones above) to describe enums as strings
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IStudentRepository, InMemoryStudentRepository>();
 builder.Services.AddOpenApi();
 
