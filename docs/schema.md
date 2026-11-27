@@ -56,7 +56,7 @@ One row = one student, current or former.
 | first_name | text | no | CHECK (first_name <> '') | |
 | last_name | text | yes | | at first a tutor often knows only the first name |
 | grade | integer | yes | CHECK (grade BETWEEN 1 AND 11) | school grade; NULL for adults and university students |
-| goal | text | no | CHECK (goal IN ('Oge', 'Ege', 'Programming', 'SchoolSupport', 'Other')) | why the student studies; also used in reports such as "income by goal" |
+| goal | text | no | CHECK (goal IN ('ОГЭ', 'ЕГЭ', 'Программирование', 'УлучшениеОценок', 'Другое')) | why the student studies; also used in reports such as "income by goal" |
 | goal_details | text | yes | | free text: "OGE math, target grade 5" |
 | hourly_rate | numeric(10,2) | no | CHECK (hourly_rate >= 0) | the **current** rate, used only as the default for new lessons |
 | phone | text | yes | | the student's own contact (adults, older kids) |
