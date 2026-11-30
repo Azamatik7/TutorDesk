@@ -76,4 +76,12 @@ public class StudentsController : ControllerBase
 
         return Ok(student);
     }
+
+    [HttpPost("{id}/archive")]
+    public IActionResult Archive(int id)
+    {
+        if(!_students.Archive(id))
+            return NotFound();
+        return NoContent();
+    }
 }

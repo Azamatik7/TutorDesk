@@ -67,7 +67,8 @@ public class InMemoryStudentRepository : IStudentRepository
             var student = GetById(id);
             if (student == null)
                 return false;
-            student.ArchivedAt = DateTime.UtcNow;
+            if (!student.IsArchived)
+                student.ArchivedAt = DateTime.UtcNow;
             return true;
         }
     }
