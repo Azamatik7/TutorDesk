@@ -12,6 +12,7 @@ builder.Services.AddControllers()
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IStudentRepository, InMemoryStudentRepository>();
+builder.Services.AddSingleton<IPaymentRepository, InMemoryPaymentRepository>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
