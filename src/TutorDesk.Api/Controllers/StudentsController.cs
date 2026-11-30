@@ -52,4 +52,28 @@ public class StudentsController : ControllerBase
 
         return CreatedAtAction(nameof(GetById), new { id = student.Id }, student);
     }
+
+    [HttpPut("{id}")]
+    public ActionResult<Student> Update(int id, UpdateStudentRequest request)
+    {
+        var student = new Student
+        {
+            Id = id,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            Goal = request.Goal,
+            HourlyRate = request.HourlyRate,
+            Grade = request.Grade,
+            GoalDetails = request.GoalDetails,
+            Phone = request.Phone,
+            ParentName = request.ParentName,
+            ParentPhone = request.ParentPhone,
+            Notes = request.Notes
+        };
+
+        if (!_students.Update(student))
+            return NotFound();
+
+        return Ok(student);
+    }
 }
