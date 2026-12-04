@@ -8,15 +8,15 @@ public class InMemoryPaymentRepository : IPaymentRepository
 
     private int _nextId = 1;
     private readonly object _lock = new();
+
     public IReadOnlyList<Payment> GetPaymentsByStudentId(int studentId)
     {
         lock (_lock)
         {
-            var _studentPayments = _payments.Where(x => x.StudentId == studentId).ToList();
-            return _studentPayments;
+            return _payments.Where(x => x.StudentId == studentId).OrderByDescending(x => x.PaidOn).ThenByDescending(x =>x.Id).ToList();
         }
-
     }
+    
     public void Add(Payment payment)
     {
 

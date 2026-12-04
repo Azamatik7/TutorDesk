@@ -2,6 +2,6 @@ using TutorDesk.Api.Models;
 namespace TutorDesk.Api.Data;
 public interface IPaymentRepository
 {
-    IReadOnlyList<Payment> GetPaymentsByStudentId(int studentId);   // оплаты одного ученика
+    IReadOnlyList<Payment> GetPaymentsByStudentId(int studentId);
     void Add(Payment payment);
 }
