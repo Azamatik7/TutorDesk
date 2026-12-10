@@ -85,7 +85,7 @@ One row = a weekly rule, for example "student X, every Tuesday at 16:00 for 60 m
 | day_of_week | integer | no | CHECK (day_of_week BETWEEN 0 AND 6) | 0 = Sunday … 6 = Saturday, same as C# `DayOfWeek` and Postgres `EXTRACT(DOW ...)`, so no conversion is needed |
 | start_time | time | no | | local time in the tutor's time zone |
 | duration_minutes | integer | no | CHECK (duration_minutes BETWEEN 15 AND 240) | |
-| format | text | no | CHECK (format IN ('Online', 'Offline')) | copied to every generated lesson |
+| format | text | no | CHECK (format IN ('Онлайн', 'Очно')) | copied to every generated lesson |
 | starts_on | date | no | | first possible date |
 | ends_on | date | yes | CHECK (ends_on >= starts_on) | NULL = no end date |
 | created_at | timestamptz | no | DEFAULT now() | |
@@ -103,8 +103,8 @@ One row = one concrete lesson at a concrete date and time.
 | series_id | integer | yes | FK → lesson_series, RESTRICT | NULL = one-off lesson |
 | starts_at | timestamptz | no | | |
 | ends_at | timestamptz | no | CHECK (ends_at > starts_at) | stored instead of a duration (see [Overlaps](#overlaps)) |
-| format | text | no | CHECK (format IN ('Online', 'Offline')) | offline lessons need travel time |
-| status | text | no | DEFAULT 'Planned', CHECK (status IN ('Planned', 'Completed', 'Cancelled', 'Rescheduled')) | |
+| format | text | no | CHECK (format IN ('Онлайн', 'Очно')) | offline lessons need travel time |
+| status | text | no | DEFAULT 'Запланировано', CHECK (status IN ('Запланировано', 'Проведено', 'Отменено', 'Перенесено')) | |
 | price | numeric(10,2) | no | CHECK (price >= 0) | price of **this** lesson, fixed when the lesson is created |
 | topic | text | yes | | what was covered |
 | notes | text | yes | | |
@@ -119,12 +119,12 @@ Table-level constraints:
 Status rules (enforced in the service layer, stage 4):
 
 ```
-Planned ──► Completed
-   ├──────► Cancelled
-   └──────► Rescheduled   (+ a new Planned lesson is created)
+Запланировано ──► Проведено
+   ├──────► Отменено
+   └──────► Перенесено   (+ a new Запланировано lesson is created)
 ```
 
-`Completed`, `Cancelled` and `Rescheduled` are final. Only `Completed` lessons are charged.
+`Проведено`, `Отменено` and `Перенесено` are final. Only `Проведено` lessons are charged.
 
 ### payments
 
@@ -199,13 +199,13 @@ Table-level: `CHECK (score <= max_score)`, `UNIQUE (diagnostic_id, topic)`.
 
 **Solution: a price snapshot.** `lessons.price` is set when the lesson is created as `hourly_rate × duration / 60`, rounded to kopecks. Changing `students.hourly_rate` later does not touch lessons that already happened. A one-time discount is simply a different `price` on one lesson. Orders in online shops work the same way: an order stores the price at the moment of purchase, not a link to the current price.
 
-There is one catch. Future `Planned` lessons generated from a series still carry the old price, so when the rate changes, the service updates them in the same transaction:
+There is one catch. Future `Запланировано` lessons generated from a series still carry the old price, so when the rate changes, the service updates them in the same transaction:
 
 ```sql
 UPDATE lessons
 SET price = round(@new_rate * extract(epoch FROM ends_at - starts_at) / 3600, 2)
 WHERE student_id = @student_id
-  AND status = 'Planned'
+  AND status = 'Запланировано'
   AND starts_at > now();
 ```
 
@@ -213,7 +213,7 @@ Alternative considered: a `student_rates (student_id, rate, valid_from)` history
 
 **Balance: computed, not stored.**
 
-`balance = sum of payments − sum of prices of Completed lessons`. A positive balance means prepaid; a negative one means debt.
+`balance = sum of payments − sum of prices of Проведено lessons`. A positive balance means prepaid; a negative one means debt.
 
 ```sql
 SELECT s.id,
@@ -229,7 +229,7 @@ LEFT JOIN (
 LEFT JOIN (
     SELECT student_id, SUM(price) AS charged
     FROM lessons
-    WHERE status = 'Completed'
+    WHERE status = 'Проведено'
     GROUP BY student_id
 ) l ON l.student_id = s.id
 WHERE s.archived_at IS NULL;
@@ -242,8 +242,8 @@ WHERE s.archived_at IS NULL;
 
 There are two rules:
 
-1. **Hard:** two active lessons (`Planned` or `Completed`) can't overlap in time.
-2. **Soft:** if at least one of two neighbouring lessons is `Offline`, there must be a gap of at least `TravelBufferMinutes` (from config) between them.
+1. **Hard:** two active lessons (`Запланировано` or `Проведено`) can't overlap in time.
+2. **Soft:** if at least one of two neighbouring lessons is `Очно`, there must be a gap of at least `TravelBufferMinutes` (from config) between them.
 
 Intervals `[a_start, a_end)` and `[b_start, b_end)` overlap when:
 
@@ -259,7 +259,7 @@ Draw every case on paper (one inside the other, partial overlap, one around the 
 ALTER TABLE lessons
     ADD CONSTRAINT lessons_no_overlap
     EXCLUDE USING gist (tstzrange(starts_at, ends_at) WITH &&)
-    WHERE (status IN ('Planned', 'Completed'));
+    WHERE (status IN ('Запланировано', 'Проведено'));
 ```
 
 - `tstzrange(starts_at, ends_at)` is the interval `[starts_at, ends_at)`, and `&&` means "overlaps".
@@ -275,11 +275,11 @@ ALTER TABLE lessons
 SELECT EXISTS (
     SELECT 1
     FROM lessons
-    WHERE status IN ('Planned', 'Completed')
+    WHERE status IN ('Запланировано', 'Проведено')
       AND id <> @lesson_id   -- 0 for a new lesson; ids start at 1
-      AND starts_at  < @ends_at + CASE WHEN format = 'Offline' OR @format = 'Offline'
+      AND starts_at  < @ends_at + CASE WHEN format = 'Очно' OR @format = 'Очно'
                                        THEN @buffer ELSE interval '0' END
-      AND @starts_at < ends_at  + CASE WHEN format = 'Offline' OR @format = 'Offline'
+      AND @starts_at < ends_at  + CASE WHEN format = 'Очно' OR @format = 'Очно'
                                        THEN @buffer ELSE interval '0' END
 );
 ```
@@ -303,11 +303,11 @@ Why real rows: homework, price and status attach to a concrete lesson; reports a
 
 | Task | What happens |
 |---|---|
-| Create a series | Insert into `lesson_series` and generate `Planned` lessons up to the horizon or `ends_on`, all in one transaction. The price comes from the current `hourly_rate`. |
+| Create a series | Insert into `lesson_series` and generate `Запланировано` lessons up to the horizon or `ends_on`, all in one transaction. The price comes from the current `hourly_rate`. |
 | Move one lesson | See [Rescheduling](#rescheduling). The series row doesn't change. |
-| Cancel one lesson | Set `status = 'Cancelled'` on that row. |
-| Change the series from date D ("this and following events" in Google Calendar) | Old series: set `ends_on = D − 1` and delete its `Planned` lessons from D on. Then create a new series starting at D and generate its lessons. Past lessons keep pointing to the old series, so history stays correct. |
-| Stop a series | Set `ends_on = today` and delete its future `Planned` lessons. |
+| Cancel one lesson | Set `status = 'Отменено'` on that row. |
+| Change the series from date D ("this and following events" in Google Calendar) | Old series: set `ends_on = D − 1` and delete its `Запланировано` lessons from D on. Then create a new series starting at D and generate its lessons. Past lessons keep pointing to the old series, so history stays correct. |
+| Stop a series | Set `ends_on = today` and delete its future `Запланировано` lessons. |
 
 **The generator skips dates that already have a row for this series, whatever its status.** That's why cancelled and rescheduled lessons stay as rows instead of being deleted: otherwise the next generator run would bring them back. `UNIQUE (series_id, starts_at)` guarantees this.
 
@@ -317,12 +317,12 @@ Why real rows: homework, price and status attach to a concrete lesson; reports a
 
 To move Tuesday's lesson to Wednesday, the service does both steps in one transaction:
 
-1. **Old row:** `status = 'Rescheduled'`. The row stays, so the history ("how many lessons were moved?") is kept and the series generator still sees that date as taken.
-2. **New row:** a `Planned` lesson at the new time, with the same `student_id`, `format` and `price`, and `rescheduled_from_id = <old id>`. Its `series_id` is NULL: the lesson is now a one-off, so later changes to the series won't delete it.
+1. **Old row:** `status = 'Перенесено'`. The row stays, so the history ("how many lessons were moved?") is kept and the series generator still sees that date as taken.
+2. **New row:** a `Запланировано` lesson at the new time, with the same `student_id`, `format` and `price`, and `rescheduled_from_id = <old id>`. Its `series_id` is NULL: the lesson is now a one-off, so later changes to the series won't delete it.
 
 `UNIQUE` on `rescheduled_from_id` means a lesson can be replaced only once. Moving it again means moving the new lesson, which gives a chain A → B → C.
 
-The simpler alternative is to just update `starts_at`. That's fine for fixing a typo. But for a real move you lose the history, and the generator recreates the original date because `(series_id, old starts_at)` no longer exists. The rule: to fix a mistake, edit the row; for a real move, mark it `Rescheduled` and create a new lesson.
+The simpler alternative is to just update `starts_at`. That's fine for fixing a typo. But for a real move you lose the history, and the generator recreates the original date because `(series_id, old starts_at)` no longer exists. The rule: to fix a mistake, edit the row; for a real move, mark it `Перенесено` and create a new lesson.
 
 ## Indexes
 
@@ -359,7 +359,7 @@ These are useful as early as stage 2, when the models are plain C# classes.
 | Accounts and roles (stage 5) | `users (id, email UNIQUE, password_hash, role)` plus a many-to-many table `user_students (user_id, student_id)`. A parent with two kids sees both; a kid's account sees only their own data. |
 | Telegram bot (stage 8) | `telegram_chat_id` in `users` |
 | Several tutors | `tutor_id` in `students`, `lesson_series` and `lessons`. The overlap constraint becomes `(tutor_id WITH =, tstzrange(...) WITH &&)`, which needs the `btree_gist` extension. |
-| Charging for late cancellation | a new status `LateCancelled`, counted in the balance like `Completed` |
+| Charging for late cancellation | a new status `ОтмененоПоздно`, counted in the balance like `Проведено` |
 | Rate history | `student_rates (student_id, rate, valid_from)` |
 | Topic dictionary | `topics (id, name UNIQUE)` and `diagnostic_scores.topic_id` |
 | Several contacts | `contacts (id, student_id, relation, name, phone)` |
