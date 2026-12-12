@@ -71,7 +71,7 @@ public class LessonsController : ControllerBase
         {
             return NotFound();
         }
-        if (!_lessons.TryChangeStatus(lesson.Id,LessonStatus.Запланировано,LessonStatus.Проведено))
+        if (!_lessons.TryChangeStatus(lesson.Id, LessonStatus.Запланировано, LessonStatus.Проведено))
         {
             return Conflict("Статус урока некорректен");
         }
@@ -86,10 +86,27 @@ public class LessonsController : ControllerBase
         {
             return NotFound();
         }
-        if (!_lessons.TryChangeStatus(lesson.Id,LessonStatus.Запланировано,LessonStatus.Отменено))
+        if (!_lessons.TryChangeStatus(lesson.Id, LessonStatus.Запланировано, LessonStatus.Отменено))
         {
             return Conflict("Статус урока некорректен");
         }
         return NoContent();
+    }
+    [HttpGet("/api/lessons")]
+    public ActionResult<IReadOnlyList<Lesson>> GetSchedule(DateTimeOffset? from, DateTimeOffset? to)
+    {
+        if (from == null)
+        {
+            from = DateTimeOffset.UtcNow;
+        }
+        if (to == null)
+        {
+            to = from.Value.AddDays(7);
+        }
+        if (to <= from)
+        {
+            return BadRequest("Диапазон введён некорректно");
+        }
+        return _lessons.GetInRange(from.Value, to.Value).ToList();
     }
 }

@@ -52,6 +52,13 @@ public class InMemoryLessonRepository : ILessonRepository
         {
             return _lessons.FirstOrDefault(x => x.Id == id);
         }
+    }
+    public IReadOnlyList<Lesson> GetInRange(DateTimeOffset from, DateTimeOffset to)
+    {
+        lock (_lock)
+        {
+            return _lessons.Where(x => from <= x.StartsAt && x.StartsAt < to).OrderBy(x => x.StartsAt).ToList();
+        }
 
     }
 }

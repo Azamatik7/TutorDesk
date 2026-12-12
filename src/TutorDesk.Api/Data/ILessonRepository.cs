@@ -8,4 +8,5 @@ public interface ILessonRepository
     void Add(Lesson lesson);
     Lesson? GetById(int id);
     bool TryChangeStatus(int id, LessonStatus from, LessonStatus to);
+    IReadOnlyList<Lesson> GetInRange(DateTimeOffset from, DateTimeOffset to);
 }
