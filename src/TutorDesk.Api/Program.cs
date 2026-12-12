@@ -14,6 +14,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddSingleton<IStudentRepository, InMemoryStudentRepository>();
 builder.Services.AddSingleton<IPaymentRepository, InMemoryPaymentRepository>();
 builder.Services.AddSingleton<ILessonRepository, InMemoryLessonRepository>();
+builder.Services.AddSingleton<IHomeworkRepository, InMemoryHomeworkRepository>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
