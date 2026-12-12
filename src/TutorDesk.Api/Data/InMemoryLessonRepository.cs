@@ -26,4 +26,32 @@ public class InMemoryLessonRepository : ILessonRepository
             _lessons.Add(lesson);
         }
     }
+
+    public bool TryChangeStatus(int id, LessonStatus from, LessonStatus to)
+    {
+        lock (_lock)
+        {
+            var lesson = _lessons.FirstOrDefault(x => x.Id == id);
+            if (lesson == null)
+            {
+                return false;
+            }
+
+            if(lesson.Status != from)
+            {
+                return false;
+            }
+            lesson.Status = to;
+            return true;
+        }
+    }
+
+    public Lesson? GetById(int id)
+    {
+        lock (_lock)
+        {
+            return _lessons.FirstOrDefault(x => x.Id == id);
+        }
+
+    }
 }

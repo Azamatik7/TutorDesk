@@ -63,4 +63,33 @@ public class LessonsController : ControllerBase
         _lessons.Add(lesson);
         return CreatedAtAction(nameof(GetByStudent), new { studentId }, lesson);
     }
+    [HttpPost("/api/lessons/{id}/complete")]
+    public IActionResult Complete(int id)
+    {
+        var lesson = _lessons.GetById(id);
+        if (lesson == null)
+        {
+            return NotFound();
+        }
+        if (!_lessons.TryChangeStatus(lesson.Id,LessonStatus.Запланировано,LessonStatus.Проведено))
+        {
+            return Conflict("Статус урока некорректен");
+        }
+        return NoContent();
+    }
+
+    [HttpPost("/api/lessons/{id}/cancel")]
+    public IActionResult Cancel(int id)
+    {
+        var lesson = _lessons.GetById(id);
+        if (lesson == null)
+        {
+            return NotFound();
+        }
+        if (!_lessons.TryChangeStatus(lesson.Id,LessonStatus.Запланировано,LessonStatus.Отменено))
+        {
+            return Conflict("Статус урока некорректен");
+        }
+        return NoContent();
+    }
 }
