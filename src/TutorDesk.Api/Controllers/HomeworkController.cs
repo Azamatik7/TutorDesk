@@ -56,4 +56,14 @@ public class HomeworkController : ControllerBase
         _homeworks.Add(homework);
         return CreatedAtAction(nameof(GetByLesson), new { lessonId }, homework);
     }
+    
+    [HttpPost("/api/homeworks/{id}/done")]
+    public IActionResult MarkDone(int id)
+    {
+        var marked = _homeworks.MarkDone(id);
+
+        if (!marked)
+            return NotFound();
+        return NoContent();
+    }
 }

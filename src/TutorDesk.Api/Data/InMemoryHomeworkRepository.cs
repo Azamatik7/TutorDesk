@@ -26,5 +26,17 @@ public class InMemoryHomeworkRepository : IHomeworkRepository
             _homeworks.Add(homework);
         }
     }
+    public bool MarkDone(int id)
+    {
+        lock (_lock)
+        {
+            var homework = _homeworks.FirstOrDefault(x => x.Id == id);
+            if (homework == null)
+                return false;
+            if (!homework.IsDone)
+                homework.IsDone = true;
+            return true;
+        }
+    }
 
 }
